@@ -62,7 +62,7 @@ Questions live inside their quiz document, because a question always belongs to 
 | Field | Meaning |
 |---|---|
 | `_id`, `quiz`, `course`, `user` | Strings |
-| `attempt` | 1, 2, ...; a unique index on `{ quiz, user, attempt }` stops a double submit from going over the limit |
+| `attempt` | 1, 2, ...; the client sends the number `start` gave it, and a unique index on `{ quiz, user, attempt }` turns a repeat submit into a 409 instead of an extra attempt |
 | `questions` | a copy of the quiz's questions at submit time, so later edits never change an old result |
 | `answers: [{ question, answer }]` | a choice id, "true" or "false", or the typed text |
 | `results: [{ question, correct, points }]` | the grade of each answer, set at submit time |
@@ -84,7 +84,8 @@ The TypeScript shapes live in `app/(kambaz)/courses/[cid]/quizzes/types.ts`.
 | `Quiz` | faculty, `GET /api/quizzes/:qid` | every field above, plus `points` (the sum of the question points) and `questionCount` |
 | `QuizSummary` | list items, and `GET /api/quizzes/:qid` for students | the quiz without `questions`, plus `points`, `questionCount` and `hasAccessCode` |
 | `StartResponse` | `POST /api/quizzes/:qid/start` | `{ quiz, attempt, questions }` |
-| `AnswersBody` | the body of `attempts` and `preview` | `{ answers: [{ question, answer }], accessCode? }` |
+| `AnswersBody` | the body of `preview` | `{ answers: [{ question, answer }], accessCode? }` |
+| `AttemptBody` | the body of `attempts` | `AnswersBody` plus `attempt`, the number `start` returned |
 | `Attempt` | `POST /api/quizzes/:qid/attempts` (201) | the stored attempt, its question copy without the key |
 | `LatestAttempt` | `GET /api/quizzes/:qid/attempts/latest` | `{ attempt, attemptsUsed, attemptsAllowed, canStart, reason, correctAnswers }` |
 | `PreviewResult` | `POST /api/quizzes/:qid/preview` | `{ results, score, total, correctAnswers }` |
@@ -94,7 +95,7 @@ The TypeScript shapes live in `app/(kambaz)/courses/[cid]/quizzes/types.ts`.
 **Notes on the shapes:**
 - **`QuizSummary`:** only faculty also get `accessCode`. Students only see published quizzes.
 - **`StartResponse`:**
-  - `attempt` is the number this attempt will get.
+  - `attempt` is the number this attempt will get. The client sends it back in the `AttemptBody`.
   - `questions` carry no `correct`, `correctAnswer` or `possibleAnswers`.
   - Choices are shuffled when Shuffle Answers is on.
 - **`LatestAttempt`:**
@@ -130,7 +131,7 @@ The server enforces these rules, and the editor shows each one under its field.
 | all attempts used (1, or How Many Attempts when Multiple Attempts is on) | 403 | `NO_ATTEMPTS_LEFT` |
 | the quiz has no questions | 400 | `NO_QUESTIONS` |
 | an access code is set and the one sent differs | 403 | `WRONG_ACCESS_CODE` |
-| the same attempt number is submitted twice | 409 | none |
+| the `attempt` sent isn't the caller's next one (a repeat or late submit) | 409 | none |
 
 ## REST API
 
@@ -148,7 +149,7 @@ The server enforces these rules, and the editor shows each one under its field.
 | `DELETE /api/quizzes/:qid` | faculty: also deletes the quiz's attempts | Arul |
 | `POST /api/quizzes/:qid/copy` | faculty of both courses (optional) | Arul |
 | `POST /api/quizzes/:qid/start` | members; students pass the gates | Gautam |
-| `POST /api/quizzes/:qid/attempts` | students: the gates again, then grade, store and return | Gautam |
+| `POST /api/quizzes/:qid/attempts` | students: the gates again, then grade, store under the sent `attempt` number, and return | Gautam |
 | `POST /api/quizzes/:qid/preview` | faculty: grade only, store nothing | Gautam |
 | `GET /api/quizzes/:qid/attempts/latest` | members: the caller's own last attempt | Gautam |
 | `GET /api/courses/:cid/attempts/latest` | members: the caller's own last score per quiz | Gautam |
@@ -230,7 +231,7 @@ Where the spec is silent or unclear, these are our choices.
     - An attempt keeps a copy of the questions, the answers, each answer's mark and the score.
     - It can't be changed after submitting.
     - Students see only their last attempt.
-9. **Show Correct Answers:** Immediately (the default), After due date, or Never. The ✓ and ✗ marks always show.
+9. **Show Correct Answers:** Immediately (the default), After due date, or Never. With After due date and no due date set, correct answers show immediately, because there's no date left to wait for. The ✓ and ✗ marks always show.
 10. **Other settings:**
     - **One Question at a Time:** Next and Previous buttons plus a numbered question list.
     - **Shuffle Answers:** shuffles multiple-choice choices.

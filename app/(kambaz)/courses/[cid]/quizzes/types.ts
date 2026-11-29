@@ -92,6 +92,10 @@ export type AnswersBody = {
   accessCode?: string;
 };
 
+export type AttemptBody = AnswersBody & {
+  attempt: number;
+};
+
 export type AttemptResult = {
   question: string;
   correct: boolean;
