@@ -252,3 +252,7 @@ Where the spec is silent or unclear, these are our choices.
     - Faculty keep People's create, edit and delete for everyone else.
     - A password changes only by its owner or an ADMIN.
 17. **Sessions:** stored in MongoDB, so a server restart or a sleeping free instance doesn't sign anyone out.
+18. **Rich text:**
+    - Descriptions and questions are written in Quill (`react-quill-new`), loaded only in the browser.
+    - Every stored HTML string is cleaned with DOMPurify before it is shown.
+    - That cleaning also covers a low-severity advisory npm reports for Quill's HTML export, so we keep the current editor instead of downgrading it.
