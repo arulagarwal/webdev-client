@@ -3,11 +3,13 @@ export default function AnswerInput({
   question,
   value,
   onChange,
+  labelledBy,
   disabled = false,
 }: {
   question: StudentQuestion;
   value: string;
   onChange: (value: string) => void;
+  labelledBy?: string;
   disabled?: boolean;
 }) {
   const name = `wd-quiz-answer-${question._id}`;
@@ -24,6 +26,7 @@ export default function AnswerInput({
           placeholder="Type your answer"
           autoComplete="off"
           disabled={disabled}
+          aria-describedby={labelledBy}
           onChange={(e) => onChange(e.target.value)}
           className="w-full max-w-md rounded border border-neutral-300 px-3 py-2 disabled:bg-neutral-100"
         />
@@ -38,8 +41,7 @@ export default function AnswerInput({
         ]
       : question.choices.map((choice) => ({ id: choice._id, label: choice.text }));
   return (
-    <fieldset className="m-0 border-0 p-0">
-      <legend className="sr-only">Choose one answer</legend>
+    <fieldset aria-labelledby={labelledBy} className="m-0 border-0 p-0">
       <ul className="m-0 list-none p-0">
         {options.map((option) => {
           const optionId = `${name}-${option.id}`;

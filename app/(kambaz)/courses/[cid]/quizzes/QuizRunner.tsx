@@ -1,4 +1,3 @@
-"use client";
 import { useState } from "react";
 import AnswerInput from "./AnswerInput";
 import SafeHtml from "./SafeHtml";
@@ -9,6 +8,7 @@ export default function QuizRunner({
   lockQuestionsAfterAnswering,
   submitting,
   onSubmit,
+  errorMessage,
   submitLabel = "Submit Quiz",
 }: {
   questions: StudentQuestion[];
@@ -16,6 +16,7 @@ export default function QuizRunner({
   lockQuestionsAfterAnswering: boolean;
   submitting: boolean;
   onSubmit: (answers: Answer[]) => void;
+  errorMessage?: string | null;
   submitLabel?: string;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -28,16 +29,13 @@ export default function QuizRunner({
     setAnswers((current) => ({ ...current, [questionId]: value }));
   const submit = () => {
     if (submitting) return;
-    if (
-      unanswered > 0 &&
-      !window.confirm(
-        `You have ${unanswered} unanswered ${
-          unanswered === 1 ? "question" : "questions"
-        }. Submit anyway?`,
-      )
-    ) {
-      return;
-    }
+    const message =
+      unanswered > 0
+        ? `You have ${unanswered} unanswered ${
+            unanswered === 1 ? "question" : "questions"
+          }. Submit anyway?`
+        : "Submit your answers? You can't change them after submitting.";
+    if (!window.confirm(message)) return;
     onSubmit(
       questions.map((question) => ({
         question: question._id,
@@ -45,28 +43,34 @@ export default function QuizRunner({
       })),
     );
   };
-  const card = (question: StudentQuestion, position: number) => (
-    <section
-      key={question._id}
-      id={`wd-quiz-question-${position + 1}`}
-      className="mb-4 rounded border border-neutral-300"
-    >
-      <div className="flex items-center justify-between border-b border-neutral-300 bg-neutral-100 px-4 py-2">
-        <h4 className="m-0 font-semibold">Question {position + 1}</h4>
-        <span className="text-sm text-neutral-600">
-          {question.points} {question.points === 1 ? "pt" : "pts"}
-        </span>
-      </div>
-      <div className="p-4">
-        <SafeHtml html={question.question} className="mb-3" />
-        <AnswerInput
-          question={question}
-          value={answers[question._id] ?? ""}
-          onChange={(value) => setAnswer(question._id, value)}
-        />
-      </div>
-    </section>
-  );
+  const card = (question: StudentQuestion, position: number) => {
+    const headingId = `wd-quiz-question-heading-${question._id}`;
+    return (
+      <section
+        key={question._id}
+        id={`wd-quiz-question-${position + 1}`}
+        className="mb-4 rounded border border-neutral-300"
+      >
+        <div className="flex items-center justify-between border-b border-neutral-300 bg-neutral-100 px-4 py-2">
+          <h4 id={headingId} className="m-0 font-semibold">
+            Question {position + 1}
+          </h4>
+          <span className="text-sm text-neutral-600">
+            {question.points} {question.points === 1 ? "pt" : "pts"}
+          </span>
+        </div>
+        <div className="p-4">
+          <SafeHtml html={question.question} className="mb-3" />
+          <AnswerInput
+            question={question}
+            value={answers[question._id] ?? ""}
+            onChange={(value) => setAnswer(question._id, value)}
+            labelledBy={headingId}
+          />
+        </div>
+      </section>
+    );
+  };
   const submitButton = (
     <button
       type="button"
@@ -78,11 +82,21 @@ export default function QuizRunner({
       {submitting ? "Submitting..." : submitLabel}
     </button>
   );
+  const submitError = errorMessage && (
+    <p
+      id="wd-quiz-submit-error"
+      role="alert"
+      className="mt-2 mb-0 rounded bg-red-100 px-3 py-2 text-red-800"
+    >
+      {errorMessage}
+    </p>
+  );
   if (!oneQuestionAtATime) {
     return (
       <div id="wd-quiz-runner">
         {questions.map((question, position) => card(question, position))}
         <div className="flex justify-end">{submitButton}</div>
+        {submitError}
       </div>
     );
   }
@@ -120,9 +134,11 @@ export default function QuizRunner({
             {submitButton}
           </div>
         </div>
+        {submitError}
         {locked && (
           <p className="mt-2 text-sm text-neutral-600">
             This quiz locks each question after you move on, so you can&apos;t go back.
+            Use Next to continue.
           </p>
         )}
       </div>
@@ -130,7 +146,7 @@ export default function QuizRunner({
         <h4 className="mt-0 mb-2 font-semibold">Questions</h4>
         <ol className="m-0 flex list-none flex-wrap gap-2 p-0">
           {questions.map((question, position) => {
-            const blocked = locked && position < index;
+            const blocked = locked && position !== index;
             const isCurrent = position === index;
             return (
               <li key={question._id}>

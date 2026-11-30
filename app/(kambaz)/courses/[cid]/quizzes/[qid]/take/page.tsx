@@ -20,6 +20,8 @@ export default function TakeQuiz() {
   const [started, setStarted] = useState<StartResponse | null>(null);
   const [accessCode, setAccessCode] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [finalError, setFinalError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const begin = async (code?: string) => {
@@ -67,7 +69,7 @@ export default function TakeQuiz() {
   const submit = async (answers: Answer[]) => {
     if (!started) return;
     setSubmitting(true);
-    setErrorMessage(null);
+    setSubmitError(null);
     try {
       await attemptsClient.submitAttempt(quizId, {
         answers,
@@ -76,12 +78,18 @@ export default function TakeQuiz() {
       });
       router.push(`${quizUrl}/results`);
     } catch (error) {
-      setErrorMessage(attemptsClient.apiErrorOf(error).message);
-      setSubmitting(false);
+      const { message, status } = attemptsClient.apiErrorOf(error);
+      if (status === 403 || status === 409) {
+        setFinalError(message);
+      } else {
+        setSubmitError(message);
+        setSubmitting(false);
+      }
     }
   };
   if (faculty) return null;
   const quiz = started?.quiz ?? summary;
+  const shownError = finalError ?? errorMessage;
   return (
     <div id="wd-quiz-take">
       {quiz && (
@@ -96,19 +104,19 @@ export default function TakeQuiz() {
           </p>
         </div>
       )}
-      {errorMessage && (
+      {shownError && (
         <div
           id="wd-quiz-take-error"
           role="alert"
           className="mb-4 rounded bg-red-100 px-3 py-2 text-red-800"
         >
-          <p className="m-0">{errorMessage}</p>
+          <p className="m-0">{shownError}</p>
           <Link href={quizUrl} className="text-red-800 underline">
             Back to the quiz
           </Link>
         </div>
       )}
-      {summary?.hasAccessCode && !started && (
+      {summary?.hasAccessCode && !started && !finalError && (
         <form
           id="wd-quiz-access-form"
           onSubmit={(e) => {
@@ -145,13 +153,14 @@ export default function TakeQuiz() {
       {starting && !summary?.hasAccessCode && (
         <p className="text-neutral-600">Starting the quiz...</p>
       )}
-      {started && (
+      {started && !finalError && (
         <QuizRunner
           questions={started.questions}
           oneQuestionAtATime={started.quiz.oneQuestionAtATime}
           lockQuestionsAfterAnswering={started.quiz.lockQuestionsAfterAnswering}
           submitting={submitting}
           onSubmit={submit}
+          errorMessage={submitError}
         />
       )}
     </div>
