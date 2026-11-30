@@ -31,7 +31,7 @@ export default function QuizEditorLayout({
   const faculty = isFaculty(currentUser);
   const draft = useQuizEditorStore((state) => state.draft);
   const setDraft = useQuizEditorStore((state) => state.setDraft);
-  const openQuestionIds = useQuizEditorStore((state) => state.openQuestionIds);
+  const openQuestions = useQuizEditorStore((state) => state.openQuestions);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const listUrl = `/courses/${courseId}/quizzes`;
   const editUrl = `${listUrl}/${quizId}/edit`;
@@ -70,7 +70,7 @@ export default function QuizEditorLayout({
     router.push(listUrl);
   };
 
-  const questionOpen = openQuestionIds.length > 0;
+  const questionOpen = openQuestions.length > 0;
   const detailsInvalid = Object.keys(detailsErrors(draft)).length > 0;
   const saveBlocked = questionOpen || detailsInvalid;
 
