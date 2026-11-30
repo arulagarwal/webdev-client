@@ -86,7 +86,7 @@ export default function QuizRunner({
     <p
       id="wd-quiz-submit-error"
       role="alert"
-      className="mt-2 mb-0 rounded bg-red-100 px-3 py-2 text-red-800"
+      className="mt-0 mb-2 rounded bg-red-100 px-3 py-2 text-red-800"
     >
       {errorMessage}
     </p>
@@ -95,8 +95,8 @@ export default function QuizRunner({
     return (
       <div id="wd-quiz-runner">
         {questions.map((question, position) => card(question, position))}
-        <div className="flex justify-end">{submitButton}</div>
         {submitError}
+        <div className="flex justify-end">{submitButton}</div>
       </div>
     );
   }
@@ -106,6 +106,7 @@ export default function QuizRunner({
     <div id="wd-quiz-runner" className="flex flex-col gap-4 md:flex-row">
       <div className="min-w-0 flex-1">
         {current && card(current, index)}
+        {submitError}
         <div className="flex items-center justify-between gap-2">
           <div>
             {!locked && (
@@ -134,11 +135,10 @@ export default function QuizRunner({
             {submitButton}
           </div>
         </div>
-        {submitError}
         {locked && (
           <p className="mt-2 text-sm text-neutral-600">
             This quiz locks each question after you move on, so you can&apos;t go back.
-            Use Next to continue.
+            {!last && " Use Next to continue."}
           </p>
         )}
       </div>
