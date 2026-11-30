@@ -7,6 +7,7 @@ import { useAccountContext } from "../../../../../account/AccountContext";
 import { isFaculty } from "../../../../../account/roles";
 import { useQuizEditorStore } from "../../../../../store/quizEditorStore";
 import * as client from "../../client";
+import { detailsErrors } from "../../validation";
 import type { Quiz } from "../../types";
 
 type ServerError = { message: string; response?: { data: { message: string } } };
@@ -70,6 +71,8 @@ export default function QuizEditorLayout({
   };
 
   const questionOpen = openQuestionIds.length > 0;
+  const detailsInvalid = Object.keys(detailsErrors(draft)).length > 0;
+  const saveBlocked = questionOpen || detailsInvalid;
 
   return (
     <div id="wd-quiz-editor">
@@ -105,6 +108,11 @@ export default function QuizEditorLayout({
           Update or cancel the open question before saving.
         </p>
       )}
+      {detailsInvalid && (
+        <p className="mb-2 text-right text-sm text-neutral-600">
+          Fix the errors on the Details tab before saving.
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <button
           type="button"
@@ -118,7 +126,7 @@ export default function QuizEditorLayout({
           type="button"
           id="wd-quiz-save-publish"
           onClick={() => save(true)}
-          disabled={questionOpen}
+          disabled={saveBlocked}
           className="rounded border border-neutral-300 bg-neutral-100 px-3 py-2 text-neutral-900 disabled:opacity-50"
         >
           Save &amp; Publish
@@ -127,7 +135,7 @@ export default function QuizEditorLayout({
           type="button"
           id="wd-quiz-save"
           onClick={() => save(false)}
-          disabled={questionOpen}
+          disabled={saveBlocked}
           className="rounded bg-red-600 px-3 py-2 text-white disabled:opacity-50"
         >
           Save
