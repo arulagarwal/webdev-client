@@ -22,11 +22,11 @@ export const createCourse = async (course: unknown) => {
   return data;
 };
 export const deleteCourse = async (courseId: string) => {
-  const { data } = await axios.delete(`${COURSES_API}/${courseId}`);
+  const { data } = await axiosWithCredentials.delete(`${COURSES_API}/${courseId}`);
   return data;
 };
 export const updateCourse = async (course: { _id: string }) => {
-  const { data } = await axios.put(
+  const { data } = await axiosWithCredentials.put(
     `${COURSES_API}/${course._id}`,
     course,
   );
@@ -40,14 +40,14 @@ export const createModuleForCourse = async (
   courseId: string,
   module: unknown,
 ) => {
-  const response = await axios.post(
+  const response = await axiosWithCredentials.post(
     `${COURSES_API}/${courseId}/modules`,
     module,
   );
   return response.data;
 };
 export const deleteModule = async (moduleId: string) => {
-  const response = await axios.delete(
+  const response = await axiosWithCredentials.delete(
     `${MODULES_API}/${moduleId}`,
   );
   return response.data;
@@ -55,7 +55,7 @@ export const deleteModule = async (moduleId: string) => {
 export const updateModule = async (
   module: { _id: string },
 ) => {
-  const { data } = await axios.put(
+  const { data } = await axiosWithCredentials.put(
     `${MODULES_API}/${module._id}`,
     module,
   );
@@ -67,18 +67,18 @@ export const findAssignmentsForCourse = async (courseId: string) => {
   return data;
 };
 export const createAssignmentForCourse = async (courseId: string, assignment: unknown) => {
-  const { data } = await axios.post(
+  const { data } = await axiosWithCredentials.post(
     `${COURSES_API}/${courseId}/assignments`,
     assignment,
   );
   return data;
 };
 export const updateAssignment = async (assignment: { _id: string }) => {
-  const { data } = await axios.put(`${ASSIGNMENTS_API}/${assignment._id}`, assignment);
+  const { data } = await axiosWithCredentials.put(`${ASSIGNMENTS_API}/${assignment._id}`, assignment);
   return data;
 };
 export const deleteAssignment = async (assignmentId: string) => {
-  const { data } = await axios.delete(`${ASSIGNMENTS_API}/${assignmentId}`);
+  const { data } = await axiosWithCredentials.delete(`${ASSIGNMENTS_API}/${assignmentId}`);
   return data;
 };
 export const findMyEnrollments = async () => {

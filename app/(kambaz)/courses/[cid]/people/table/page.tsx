@@ -9,11 +9,11 @@ import {
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
+import { isFaculty } from "../../../../account/roles";
 export default function People() {
   const { cid } = useParams<{ cid: string }>();
   const { currentUser } = useAccountContext();
-  const canAddPeople =
-    currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+  const canAddPeople = isFaculty(currentUser);
   const [users, setUsers] = useState<User[]>([]);
   const [person, setPerson] = useState<User>(emptyUser);
   const fetchUsers = async () => {

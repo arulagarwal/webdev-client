@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FaUserCircle } from "react-icons/fa";
 import PeopleDetails from "./Details";
 import { useAccountContext } from "../../../account/AccountContext";
+import { isFaculty } from "../../../account/roles";
 export default function PeopleTable({
   users = [],
   fetchUsers,
@@ -11,8 +12,7 @@ export default function PeopleTable({
   fetchUsers: () => void;
 }) {
   const { currentUser } = useAccountContext();
-  const canOpenDetails =
-    currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+  const canOpenDetails = isFaculty(currentUser);
   const [showDetails, setShowDetails] = useState(false);
   const [showUserId, setShowUserId] = useState<string | null>(null);
   return (
