@@ -70,7 +70,13 @@ export default function QuizResults() {
       </div>
     );
   }
-  if (!latest) return null;
+  if (!latest) {
+    return (
+      <p id="wd-quiz-results-loading" className="text-neutral-600">
+        Loading results...
+      </p>
+    );
+  }
   const attempt = latest.attempt;
   return (
     <div id="wd-quiz-results">
