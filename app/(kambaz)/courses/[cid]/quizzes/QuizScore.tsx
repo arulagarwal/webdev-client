@@ -4,7 +4,7 @@ export default function QuizScore({ score }: { score?: CourseScore }) {
   return (
     <span className="wd-quiz-score">
       {" | "}
-      <span className="font-semibold">Score</span> {score.score} / {score.total}
+      <span className="font-semibold">Score:</span> {score.score} / {score.total}
     </span>
   );
 }
