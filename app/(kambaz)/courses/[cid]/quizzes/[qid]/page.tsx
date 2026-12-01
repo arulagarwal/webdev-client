@@ -7,6 +7,7 @@ import { FaPencilAlt } from "react-icons/fa";
 import { useAccountContext } from "../../../../account/AccountContext";
 import { isFaculty } from "../../../../account/roles";
 import SafeHtml from "../SafeHtml";
+import StudentQuizPanel from "../StudentQuizPanel";
 import { formatDate } from "../dates";
 import {
   ASSIGNMENT_GROUP_LABELS,
@@ -111,13 +112,7 @@ export default function QuizDetails() {
             ["Time Limit", minutesText(quiz.timeLimit)],
           ]}
         />
-        <Link
-          id="wd-quiz-start"
-          href={`${quizUrl}/take`}
-          className="mt-6 inline-block rounded bg-red-600 px-4 py-2 font-medium text-white no-underline"
-        >
-          Start Quiz
-        </Link>
+        <StudentQuizPanel quizId={quizId} quizUrl={quizUrl} quiz={quiz} />
       </div>
     );
   }

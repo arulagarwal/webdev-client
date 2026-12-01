@@ -13,7 +13,9 @@ import { useQuizzesStore } from "../../../store/quizzesStore";
 import { AVAILABILITY_LABELS, availabilityOf } from "./availability";
 import { compareDates, formatDate } from "./dates";
 import * as client from "./client";
-import type { QuizSummary } from "./types";
+import * as attemptsClient from "./attemptsClient";
+import QuizScore from "./QuizScore";
+import type { CourseScore, QuizSummary } from "./types";
 
 type ServerError = {
   message: string;
@@ -67,6 +69,7 @@ export default function Quizzes() {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<QuizSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [scores, setScores] = useState<Record<string, CourseScore>>({});
   const listUrl = `/courses/${courseId}/quizzes`;
 
   useEffect(() => {
@@ -89,6 +92,22 @@ export default function Quizzes() {
       ignore = true;
     };
   }, [courseId, setQuizzes]);
+
+  useEffect(() => {
+    if (faculty) return;
+    let ignore = false;
+    attemptsClient
+      .findLatestScoresForCourse(courseId)
+      .then((list) => {
+        if (!ignore) {
+          setScores(Object.fromEntries(list.map((score) => [score.quiz, score])));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [courseId, faculty]);
 
   const run = async (action: () => Promise<void>) => {
     setErrorMessage(null);
@@ -209,6 +228,7 @@ export default function Quizzes() {
                       {` | ${quiz.points} pts | ${quiz.questionCount} ${
                         quiz.questionCount === 1 ? "Question" : "Questions"
                       }`}
+                      {!faculty && <QuizScore score={scores[quiz._id]} />}
                     </div>
                   </div>
                   {faculty && (
