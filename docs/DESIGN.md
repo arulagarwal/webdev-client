@@ -5,8 +5,11 @@ Kambaz Quizzes adds a quizzes section to every course in Kambaz, the course's le
 - **Team:** Arul Agarwal and Gautam Mahajan, CS 5610-02.
 - **Stack:** Next.js and React with Zustand and Tailwind on the client, Node and Express on the server, and MongoDB through Mongoose.
 - **Spec:** [Kambaz Quizzes requirements](https://kambaz.dev/2026/fall/webdev/project/quizzes).
+- **Live app:** [webdev-client-git-project-arul-agarwals-projects.vercel.app](https://webdev-client-git-project-arul-agarwals-projects.vercel.app), with its API at [webdev-server-project-mqrj.onrender.com](https://webdev-server-project-mqrj.onrender.com).
+- **Code:** [webdev-client](https://github.com/arulagarwal/webdev-client/tree/project) and [webdev-server](https://github.com/arulagarwal/webdev-server/tree/project), both on the `project` branch.
+- **Using it:** [the user guide](USER-GUIDE.md) walks through the faculty and student flows.
 
-This first version holds the contract both of us build against. It changes only through a pull request that both of us approve. The architecture, deployment and contributions sections follow later.
+This document is our design write-up. It is also the contract both of us build against, so it changes only through a pull request that both of us approve.
 
 ## Goals
 
@@ -15,12 +18,136 @@ This first version holds the contract both of us build against. It changes only 
 3. The server enforces every rule: who may see a quiz, who may change it, when a student may start it, and how it is graded.
 4. All data persists in MongoDB, so a reload, a sign-out or a server restart loses nothing.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>Chrome or Firefox"]
+    subgraph vercel["Vercel"]
+        client["Next.js client<br/>webdev-client, branch project"]
+    end
+    subgraph render["Render"]
+        api["Express API<br/>webdev-server, branch project"]
+    end
+    subgraph atlas["MongoDB Atlas"]
+        db[("kambaz-project database")]
+    end
+    browser -->|"loads the pages and scripts"| client
+    browser -->|"JSON over HTTPS, with the session cookie"| api
+    api -->|"Mongoose"| db
+```
+
+The browser loads the app from Vercel, then talks to the API on Render directly.
+
+- **The client** is a Next.js 16 app (App Router, React 19).
+  - The pages under `app/(kambaz)/` run in the browser and call the API with axios, sending the session cookie (`withCredentials`).
+  - Zustand stores hold the course data and the quiz editor's draft.
+  - Quill writes the rich text, and DOMPurify cleans stored HTML before it is shown.
+  - The API's address comes from `NEXT_PUBLIC_HTTP_SERVER`, which is fixed when the app is built.
+- **The server** is Express 5 on Node, run with tsx.
+  - Each collection has a `schema`, `model`, `dao` and `routes` file under `Kambaz/<Entity>/`.
+  - A route checks the session and the role with the guards in `Kambaz/auth.ts`, works through its DAO, and answers JSON.
+  - An error handler turns Mongoose validation and cast errors into a 400 with `{ message }`.
+- **Sessions** are express-session sessions stored in MongoDB by `connect-mongo`, so they survive restarts.
+  - CORS allows only the client's address, with credentials.
+  - In production the cookie is `SameSite=None; Secure`, because the client and the API are on different sites.
+- **The database** is `kambaz-project` on MongoDB Atlas.
+
+**One request, end to end** (a student starts a quiz):
+1. The Take page calls `startQuiz` in `attemptsClient.ts`, which posts to `/api/quizzes/:qid/start` on the shared credentials axios instance.
+2. The route finds the session user (401 without one), loads the quiz (404 if it doesn't exist), and checks that the user is enrolled in its course (403).
+3. For a student, it checks the gates in the order of the Student gates table below. When one fails, it answers with the gate's status and `reason`.
+4. It returns the questions without the answer key, shuffled when the quiz says so, plus the attempt number the submit must send back.
+
 ## Data model
 
 Every collection follows the course's Chapter 6 pattern:
 - `_id` is a String filled with a uuid
 - each collection is named explicitly
 - `timestamps: true`
+
+```mermaid
+erDiagram
+    users ||--o{ enrollments : "enrolls in"
+    courses ||--o{ enrollments : "has"
+    courses ||--o{ modules : "has"
+    courses ||--o{ assignments : "has"
+    courses ||--o{ quizzes : "has"
+    quizzes ||--o{ Question : "embeds"
+    Question ||--o{ Choice : "embeds"
+    quizzes ||--o{ quizAttempts : "has"
+    users ||--o{ quizAttempts : "submits"
+    users {
+        string _id PK
+        string username
+        string firstName
+        string lastName
+        string role "STUDENT, FACULTY, TA, ADMIN or USER"
+    }
+    courses {
+        string _id PK
+        string name
+        string number
+        string description
+    }
+    enrollments {
+        string _id PK
+        string user FK
+        string course FK
+        string status
+    }
+    modules {
+        string _id PK
+        string course FK
+        string name
+        string description
+    }
+    assignments {
+        string _id PK
+        string course FK
+        string title
+        number points
+    }
+    quizzes {
+        string _id PK
+        string course FK
+        string title
+        string quizType
+        boolean published
+        date dueDate
+        date availableDate
+        date untilDate
+        string accessCode
+    }
+    Question {
+        string _id PK
+        string type "MULTIPLE_CHOICE, TRUE_FALSE or FILL_IN_BLANK"
+        string title
+        number points
+        boolean correctAnswer "true/false questions"
+        string possibleAnswers "fill-in-the-blank questions, a list"
+    }
+    Choice {
+        string _id PK
+        string text
+        boolean correct
+    }
+    quizAttempts {
+        string _id PK
+        string quiz FK
+        string course FK
+        string user FK
+        number attempt
+        number score
+        number total
+        date createdAt
+    }
+```
+
+- **Enrollments** link users to courses, so a user's courses are the ones they're enrolled in (D12).
+- **Question and Choice** are embedded in their quiz document, not collections of their own.
+- **An attempt** also keeps a copy of the questions, plus its answers and results (see `quizAttempts` below).
+- **`sessions`**, written by `connect-mongo`, holds the sign-in sessions and isn't shown.
 
 ### `quizzes`
 
@@ -94,6 +221,7 @@ The TypeScript shapes live in `app/(kambaz)/courses/[cid]/quizzes/types.ts`.
 
 **Notes on the shapes:**
 - **`QuizSummary`:** only faculty also get `accessCode`. Students only see published quizzes.
+- **`AnswersBody`:** one entry per question. If the same question appears more than once, the last answer counts.
 - **`StartResponse`:**
   - `attempt` is the number this attempt will get. The client sends it back in the `AttemptBody`.
   - `questions` carry no `correct`, `correctAnswer` or `possibleAnswers`.
@@ -147,14 +275,14 @@ The server enforces these rules, and the editor shows each one under its field.
 | `GET /api/quizzes/:qid` | faculty get the `Quiz`; students get the `QuizSummary` of a published quiz | Arul |
 | `PUT /api/quizzes/:qid` | faculty: sets only the fields sent, and checks `questions` only when sent | Arul |
 | `DELETE /api/quizzes/:qid` | faculty: also deletes the quiz's attempts | Arul |
-| `POST /api/quizzes/:qid/copy` | faculty of both courses (optional) | Arul |
+| `POST /api/quizzes/:qid/copy` | faculty of both courses (optional, not built yet) | Arul |
 | `POST /api/quizzes/:qid/start` | members; students pass the gates | Gautam |
 | `POST /api/quizzes/:qid/attempts` | students: the gates again, then grade, store under the sent `attempt` number, and return | Gautam |
 | `POST /api/quizzes/:qid/preview` | faculty: grade only, store nothing | Gautam |
 | `GET /api/quizzes/:qid/attempts/latest` | members: the caller's own last attempt | Gautam |
 | `GET /api/courses/:cid/attempts/latest` | members: the caller's own last score per quiz | Gautam |
 | `POST /api/users/signup` | anyone; a role other than STUDENT or FACULTY is stored as STUDENT | Arul |
-| existing course, module, assignment and user writes | faculty members of the course; user writes follow D16 | Arul |
+| existing course, module, assignment and user writes | faculty members of the course; user writes follow D16; deleting a course also deletes its enrollments, its quizzes and their attempts | Arul |
 
 ## Files and owners
 
@@ -169,7 +297,7 @@ Each of us edits only our own files. A change to the other person's file goes in
 | `Kambaz/Quizzes/{schema,model,dao,routes,validate}.ts` | Arul |
 | `Kambaz/Attempts/{schema,model,dao,grade,routes}.ts`, plus one `AttemptRoutes(app)` line in `index.ts` | Gautam |
 | guards on the existing Courses, Modules, Assignments and Users routes | Arul |
-| `Kambaz/Database/quizzes.json`, `quizAttempts.json` (demo data) | Arul |
+| `Kambaz/Database/quizzes.json`, `quizAttempts.json` (demo data), `README.md` | Arul |
 
 **Client** (`webdev-client`, under `app/(kambaz)/` unless the path starts with `app/` or `docs/`):
 
@@ -181,7 +309,7 @@ Each of us edits only our own files. A change to the other person's file goes in
 | `courses/[cid]/quizzes/client.ts` (the shared credentials instance and the quiz calls) | Arul |
 | `courses/[cid]/quizzes/layout.tsx`, `RichTextEditor.tsx`, `SafeHtml.tsx`, the Breadcrumb change | Arul |
 | `quizzes/page.tsx` (Quiz List), `availability.ts`, `dates.ts` | Arul |
-| `quizzes/[qid]/page.tsx` (Quiz Details), `quizzes/[qid]/edit/*` (the editor, both tabs and the three question editors) | Arul |
+| `quizzes/[qid]/page.tsx` (Quiz Details), `quizzes/[qid]/edit/*` and `quizzes/questions/*` (the editor, both tabs and the three question editors), `fields.tsx`, `labels.ts`, `validation.ts` | Arul |
 | `quizzes/attemptsClient.ts`, `QuizRunner.tsx`, `AnswerInput.tsx` | Gautam |
 | `quizzes/[qid]/take/*`, `quizzes/[qid]/preview/*`, `quizzes/[qid]/results/*` | Gautam |
 | `quizzes/StudentQuizPanel.tsx`, `quizzes/QuizScore.tsx` | Gautam |
@@ -243,6 +371,7 @@ Where the spec is silent or unclear, these are our choices.
     - Courses connect to users through enrollments, and creating a course enrolls its creator.
     - Students see only their enrolled courses, and use Browse courses to enroll.
     - Faculty edit only their own courses.
+    - Deleting a course also deletes its enrollments, its quizzes and their attempts.
     - The Dashboard sends signed-out visitors to Sign in.
 13. **Labels only:** quiz type and assignment group are stored and shown, but don't change grading.
 14. **Separate project data:** a separate MongoDB database, served by its own server deployment, so the graded assignment deployments stay untouched.
@@ -256,3 +385,47 @@ Where the spec is silent or unclear, these are our choices.
     - Descriptions and questions are written in Quill (`react-quill-new`), loaded only in the browser.
     - Every stored HTML string is cleaned with DOMPurify before it is shown.
     - That cleaning also covers a low-severity advisory npm reports for Quill's HTML export, so we keep the current editor instead of downgrading it.
+
+## Deployment
+
+| Piece | Service | Address | Settings |
+|---|---|---|---|
+| Client | Vercel, which builds every push to `project` | [webdev-client-git-project-arul-agarwals-projects.vercel.app](https://webdev-client-git-project-arul-agarwals-projects.vercel.app) | `NEXT_PUBLIC_HTTP_SERVER` is the API's address, set for the `project` branch. It's fixed at build time, so changing it needs a redeploy |
+| API | a free Render web service, which deploys every push to `project` | [webdev-server-project-mqrj.onrender.com](https://webdev-server-project-mqrj.onrender.com) | build `npm install`, start `npm start`; `DATABASE_CONNECTION_STRING` (the Atlas address), `CLIENT_URL` (the client's address), `SERVER_ENV=production` and `SESSION_SECRET` |
+| Database | MongoDB Atlas | database `kambaz-project` | loaded from the server's `Kambaz/Database/*.json` with `mongoimport --jsonArray` |
+
+- **Render's free tier sleeps** after about 15 minutes without traffic, and the next request takes up to a minute while it wakes. Sessions live in MongoDB, so a sleep or a redeploy signs nobody out.
+- **Use Chrome or Firefox in a normal window.** The session cookie travels from the client's site to the API's site, and Safari and private windows block such cookies.
+- **Running it locally:** the server README covers both apps.
+
+## Branches
+
+- **`project`** in both repos is the project's integration branch and the graded branch. Changes reach it through pull requests that the other teammate approves.
+- **`quiz/<area>`** is one short branch per task. It opens a pull request into `project`, the other person reviews it, and then it's merged.
+- **`main`** holds Arul's individual course assignments. Once the last assignment is graded, `project` merges into `main`.
+
+## Contributions
+
+Each pull request names its author, and the other person reviewed it.
+
+**Arul Agarwal** (faculty side and platform):
+- this document and the shared types in `types.ts`
+- **server:**
+  - the role guards in `auth.ts`, roles on sign-up, and sessions in MongoDB
+  - the quizzes API and its validation
+  - the guards on courses, modules, assignments, enrollments and users
+  - deleting a quiz's attempts with it, and a course's quizzes and attempts with the course
+  - the demo data and the server README
+- **client:**
+  - the role select on Sign up, the quiz client and stores, the rich-text editor and safe HTML
+  - the Quiz List, Quiz Details for faculty, and the quiz editor (the Details and Questions tabs and the three question editors)
+  - courses per user: the Dashboard, plus role-aware controls on Modules, Home, Assignments, Profile and People
+
+**Gautam Mahajan** (student side):
+- **server:**
+  - the attempts model and grading
+  - the attempt routes: start, submit, preview, the latest attempt, and a course's scores
+- **client:**
+  - the attempts client, and taking a quiz (the runner and the answer inputs)
+  - Preview and Results, the student panel on Quiz Details, and the score on the list
+  - the landing page, the user guide and the client README
