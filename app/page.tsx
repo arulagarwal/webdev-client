@@ -102,7 +102,9 @@ export default function Landing() {
         </ul>
         <p className="mt-2 mb-0 text-sm text-neutral-600">
           The demo quizzes in RS101 cover every state: closed, open, open with an
-          access code, not open yet, and unpublished. Other accounts are in the
+          access code, not open yet, and unpublished. Nozzle Design Checkpoint needs
+          the access code <code className="rounded bg-neutral-100 px-1">NOZZLE</code>{" "}
+          (faculty see it on its Quiz Details). Other accounts are in the
           server&apos;s Kambaz/Database/users.json.
         </p>
       </section>
@@ -117,7 +119,10 @@ export default function Landing() {
         <h3 className="mt-0 mb-1 text-base font-semibold">As a student</h3>
         <ol className="mt-0 mb-0 ps-5">
           <li>Sign up and choose Student.</li>
-          <li>On the Dashboard, click Browse courses and enroll in a course.</li>
+          <li>
+            On the Dashboard, click Browse courses and enroll in a course, such as
+            RS101 Rocket Propulsion.
+          </li>
           <li>Open the course, go to Quizzes, and take a published quiz.</li>
         </ol>
       </section>
