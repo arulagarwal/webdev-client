@@ -13,6 +13,8 @@ import type {
 const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
 const COURSES_API = `${HTTP_SERVER}/api/courses`;
 const QUIZZES_API = `${HTTP_SERVER}/api/quizzes`;
+const UNREACHABLE =
+  "Can't reach the server. Check your connection and try again.";
 export const startQuiz = async (quizId: string, accessCode?: string) => {
   const { data } = await quizHttp.post<StartResponse>(
     `${QUIZZES_API}/${quizId}/start`,
@@ -48,10 +50,13 @@ export const findLatestScoresForCourse = async (courseId: string) => {
 };
 export const apiErrorOf = (error: unknown): ApiError & { status?: number } => {
   if (axios.isAxiosError<ApiError>(error)) {
+    if (!error.response) {
+      return { message: UNREACHABLE };
+    }
     return {
-      message: error.response?.data?.message ?? error.message,
-      reason: error.response?.data?.reason,
-      status: error.response?.status,
+      message: error.response.data?.message ?? error.message,
+      reason: error.response.data?.reason,
+      status: error.response.status,
     };
   }
   return { message: "Something went wrong" };

@@ -128,6 +128,7 @@ export default function QuizPreview() {
           onSubmit={submit}
           errorMessage={submitError}
           submitLabel="Submit Preview"
+          confirmFinalSubmit={false}
         />
       )}
       {started && result && (

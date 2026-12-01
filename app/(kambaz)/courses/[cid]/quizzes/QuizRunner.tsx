@@ -10,6 +10,7 @@ export default function QuizRunner({
   onSubmit,
   errorMessage,
   submitLabel = "Submit Quiz",
+  confirmFinalSubmit = true,
 }: {
   questions: StudentQuestion[];
   oneQuestionAtATime: boolean;
@@ -18,6 +19,7 @@ export default function QuizRunner({
   onSubmit: (answers: Answer[]) => void;
   errorMessage?: string | null;
   submitLabel?: string;
+  confirmFinalSubmit?: boolean;
 }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [index, setIndex] = useState(0);
@@ -29,13 +31,17 @@ export default function QuizRunner({
     setAnswers((current) => ({ ...current, [questionId]: value }));
   const submit = () => {
     if (submitting) return;
-    const message =
-      unanswered > 0
-        ? `You have ${unanswered} unanswered ${
-            unanswered === 1 ? "question" : "questions"
-          }. Submit anyway?`
-        : "Submit your answers? You can't change them after submitting.";
-    if (!window.confirm(message)) return;
+    if (unanswered > 0) {
+      const message = `You have ${unanswered} unanswered ${
+        unanswered === 1 ? "question" : "questions"
+      }. Submit anyway?`;
+      if (!window.confirm(message)) return;
+    } else if (
+      confirmFinalSubmit &&
+      !window.confirm("Submit your answers? You can't change them after submitting.")
+    ) {
+      return;
+    }
     onSubmit(
       questions.map((question) => ({
         question: question._id,
