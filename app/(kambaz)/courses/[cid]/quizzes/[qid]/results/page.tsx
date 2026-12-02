@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useAccountContext } from "../../../../../account/AccountContext";
 import { isFaculty } from "../../../../../account/roles";
 import AttemptReview from "./AttemptReview";
@@ -24,6 +24,7 @@ export default function QuizResults() {
   const courseId = typeof cid === "string" ? cid : "";
   const quizId = typeof qid === "string" ? qid : "";
   const router = useRouter();
+  const timeUp = useSearchParams().get("timeUp") === "1";
   const { currentUser } = useAccountContext();
   const faculty = isFaculty(currentUser);
   const quizUrl = `/courses/${courseId}/quizzes/${quizId}`;
@@ -83,6 +84,15 @@ export default function QuizResults() {
       <h3 id="wd-quiz-results-title" className="mt-0 mb-1 text-2xl font-semibold">
         {quiz?.title ?? "Quiz"} Results
       </h3>
+      {timeUp && attempt && (
+        <p
+          id="wd-quiz-time-up"
+          role="status"
+          className="mt-2 mb-4 rounded bg-yellow-100 px-3 py-2 text-yellow-900"
+        >
+          Time&apos;s up. Your answers were submitted automatically.
+        </p>
+      )}
       {!attempt ? (
         <div id="wd-quiz-results-empty" className="mt-4">
           <p className="mt-0">You haven&apos;t taken this quiz yet.</p>

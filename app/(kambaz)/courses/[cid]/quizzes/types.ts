@@ -16,7 +16,8 @@ export type GateReason =
   | "CLOSED"
   | "NO_ATTEMPTS_LEFT"
   | "NO_QUESTIONS"
-  | "WRONG_ACCESS_CODE";
+  | "WRONG_ACCESS_CODE"
+  | "TIME_UP";
 
 export type Choice = {
   _id: string;
@@ -79,6 +80,7 @@ export type StudentQuestion = Omit<
 export type StartResponse = {
   quiz: QuizSummary;
   attempt: number;
+  deadline: string | null;
   questions: StudentQuestion[];
 };
 

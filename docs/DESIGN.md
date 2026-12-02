@@ -57,7 +57,7 @@ The browser loads the app from Vercel, then talks to the API on Render directly.
 1. The Take page calls `startQuiz` in `attemptsClient.ts`, which posts to `/api/quizzes/:qid/start` on the shared credentials axios instance.
 2. The route finds the session user (401 without one), loads the quiz (404 if it doesn't exist), and checks that the user is enrolled in its course (403).
 3. For a student, it checks the gates in the order of the Student gates table below. When one fails, it answers with the gate's status and `reason`.
-4. It returns the questions without the answer key, shuffled when the quiz says so, plus the attempt number the submit must send back.
+4. It resumes the student's attempt in progress, or saves a new one with its deadline, then returns the questions without the answer key, shuffled when the quiz says so, plus the attempt number the submit must send back and the deadline.
 
 ## Data model
 
@@ -138,6 +138,10 @@ erDiagram
         string course FK
         string user FK
         number attempt
+        string status "IN_PROGRESS or SUBMITTED"
+        date startedAt
+        date deadline
+        date submittedAt
         number score
         number total
         date createdAt
@@ -189,12 +193,15 @@ Questions live inside their quiz document, because a question always belongs to 
 | Field | Meaning |
 |---|---|
 | `_id`, `quiz`, `course`, `user` | Strings |
-| `attempt` | 1, 2, ...; the client sends the number `start` gave it, and a unique index on `{ quiz, user, attempt }` turns a repeat submit into a 409 instead of an extra attempt |
-| `questions` | a copy of the quiz's questions at submit time, so later edits never change an old result |
+| `attempt` | 1, 2, ...; reserved when `start` saves the attempt in progress, and sent back by the client on submit. A unique index on `{ quiz, user, attempt }` keeps one attempt per number, so a repeat submit gets a 409 instead of an extra attempt |
+| `status` | `IN_PROGRESS` from `start` until the attempt is finished, then `SUBMITTED`. Attempts without a status (older and demo ones) count as submitted, and only submitted attempts count or show |
+| `startedAt`, `deadline` | when the attempt started, and when its time runs out (null without a time limit) |
+| `submittedAt` | when the attempt was finished |
+| `questions` | a copy of the quiz's questions when the attempt starts, so later edits never change it or its grade |
 | `answers: [{ question, answer }]` | a choice id, "true" or "false", or the typed text |
 | `results: [{ question, correct, points }]` | the grade of each answer, set at submit time |
 | `score`, `total` | the points earned and the points possible |
-| `createdAt` | when the attempt was submitted |
+| `createdAt` | when the attempt was saved, which is now its start. Responses return `submittedAt` in its place (or `createdAt` for older attempts), so `createdAt` in the API always means when it was submitted |
 
 ## JSON the client can rely on
 
@@ -210,7 +217,7 @@ The TypeScript shapes live in `app/(kambaz)/courses/[cid]/quizzes/types.ts`.
 |---|---|---|
 | `Quiz` | faculty, `GET /api/quizzes/:qid` | every field above, plus `points` (the sum of the question points) and `questionCount` |
 | `QuizSummary` | list items, and `GET /api/quizzes/:qid` for students | the quiz without `questions`, plus `points`, `questionCount` and `hasAccessCode` |
-| `StartResponse` | `POST /api/quizzes/:qid/start` | `{ quiz, attempt, questions }` |
+| `StartResponse` | `POST /api/quizzes/:qid/start` | `{ quiz, attempt, deadline, questions }` |
 | `AnswersBody` | the body of `preview` | `{ answers: [{ question, answer }], accessCode? }` |
 | `AttemptBody` | the body of `attempts` | `AnswersBody` plus `attempt`, the number `start` returned |
 | `Attempt` | `POST /api/quizzes/:qid/attempts` (201) | the stored attempt, its question copy without the key |
@@ -224,6 +231,7 @@ The TypeScript shapes live in `app/(kambaz)/courses/[cid]/quizzes/types.ts`.
 - **`AnswersBody`:** one entry per question. If the same question appears more than once, the last answer counts.
 - **`StartResponse`:**
   - `attempt` is the number this attempt will get. The client sends it back in the `AttemptBody`.
+  - `deadline` is when the attempt's time runs out, as an ISO string, or `null` without a time limit. A reload or a second `start` returns the same one.
   - `questions` carry no `correct`, `correctAnswer` or `possibleAnswers`.
   - Choices are shuffled when Shuffle Answers is on.
 - **`LatestAttempt`:**
@@ -260,6 +268,7 @@ The server enforces these rules, and the editor shows each one under its field.
 | the quiz has no questions | 400 | `NO_QUESTIONS` |
 | an access code is set and the one sent differs | 403 | `WRONG_ACCESS_CODE` |
 | the `attempt` sent isn't the caller's next one (a repeat or late submit) | 409 | none |
+| the attempt's deadline passed more than 30 seconds before the submit (the attempt is recorded with no answers) | 403 | `TIME_UP` |
 
 ## REST API
 
@@ -276,8 +285,8 @@ The server enforces these rules, and the editor shows each one under its field.
 | `PUT /api/quizzes/:qid` | faculty: sets only the fields sent, and checks `questions` only when sent | Arul |
 | `DELETE /api/quizzes/:qid` | faculty: also deletes the quiz's attempts | Arul |
 | `POST /api/quizzes/:qid/copy` | faculty of both courses (optional, not built yet) | Arul |
-| `POST /api/quizzes/:qid/start` | members; students pass the gates | Gautam |
-| `POST /api/quizzes/:qid/attempts` | students: the gates again, then grade, store under the sent `attempt` number, and return | Gautam |
+| `POST /api/quizzes/:qid/start` | members; students pass the gates, then resume their attempt in progress or start a new one with its deadline | Gautam |
+| `POST /api/quizzes/:qid/attempts` | students: finish the attempt in progress with the sent `attempt` number, after the gates and the time limit, then grade, store and return | Gautam |
 | `POST /api/quizzes/:qid/preview` | faculty: grade only, store nothing | Gautam |
 | `GET /api/quizzes/:qid/attempts/latest` | members: the caller's own last attempt | Gautam |
 | `GET /api/courses/:cid/attempts/latest` | members: the caller's own last score per quiz | Gautam |
@@ -364,7 +373,7 @@ Where the spec is silent or unclear, these are our choices.
     - **One Question at a Time:** Next and Previous buttons plus a numbered question list.
     - **Shuffle Answers:** shuffles multiple-choice choices.
     - **Lock Questions After Answering:** turns off going back.
-    - **Time Limit:** a countdown that submits at zero (a stretch goal).
+    - **Time Limit:** a countdown at the top of the quiz that submits at zero. The server keeps the deadline with the attempt, so a reload, a sign-out or another browser doesn't reset it. A submit more than 30 seconds late is refused with `TIME_UP`, and an attempt left past its deadline counts with no answers (score 0). Preview shows the same countdown, but nothing is stored.
     - **Webcam Required:** stored and shown only.
 11. **Dates:** stored as Dates and edited with `datetime-local`. The client sends them as ISO strings, because the server runs in UTC and would read a bare local time five hours off. They're shown in the viewer's local time.
 12. **Courses per user:**
@@ -425,7 +434,9 @@ Each pull request names its author, and the other person reviewed it.
 - **server:**
   - the attempts model and grading
   - the attempt routes: start, submit, preview, the latest attempt, and a course's scores
+  - the time limit, kept and enforced on the server
 - **client:**
   - the attempts client, and taking a quiz (the runner and the answer inputs)
   - Preview and Results, the student panel on Quiz Details, and the score on the list
+  - the countdown timer with auto-submit
   - the landing page, the user guide and the client README
