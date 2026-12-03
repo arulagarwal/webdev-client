@@ -48,7 +48,7 @@ Open a course and click **Quizzes** in the course menu.
 - **Title**, and a **Description** with a rich-text editor.
 - **Quiz Type** and **Assignment Group** (labels only; they don't change grading).
 - **Points** is the sum of the question points, and can't be typed.
-- **Shuffle Answers**, **Time Limit**, **Multiple Attempts** with **How Many Attempts**, **Show Correct Answers** (Immediately, After due date, or Never), **Access Code**, **One Question at a Time**, **Webcam Required**, and **Lock Questions After Answering**.
+- **Shuffle Answers**, **Time Limit** (students see a countdown; 0 means no limit), **Multiple Attempts** with **How Many Attempts**, **Show Correct Answers** (Immediately, After due date, or Never), **Access Code**, **One Question at a Time**, **Webcam Required**, and **Lock Questions After Answering**.
 - **Due**, **Available from** and **Until** dates. A blank date means no limit on that side.
 
 Errors show under each field, and saving stays off until they're fixed.
@@ -82,11 +82,11 @@ A summary of every setting and the dates, with **Preview** and **Edit**.
 
 ### Preview
 
-**Preview** shows the quiz as students see it (the same shuffling, one-at-a-time and lock settings), without asking for the access code. A banner reminds you that **nothing is saved**.
+**Preview** shows the quiz as students see it (the same shuffling, one-at-a-time and lock settings, and the same countdown), without asking for the access code. A banner reminds you that **nothing is saved**.
 
 ![A preview result](images/faculty-preview-result.png)
 
-After **Submit Preview**, you see the score and every question marked with a **green ✓** or **red ✗**, your answer, and the correct answer. **Preview Again** starts a fresh run, and **Edit Quiz** opens the Questions tab.
+After **Submit Preview** (or when the countdown reaches zero), you see the score and every question marked with a **green ✓** or **red ✗**, your answer, and the correct answer. **Preview Again** starts a fresh run, and **Edit Quiz** opens the Questions tab.
 
 ## For students
 
@@ -115,17 +115,18 @@ Click a quiz to see its due date, points, number of questions and time limit, pl
 ### Taking a quiz
 
 1. If the quiz has an **access code**, enter the one your instructor gave you and click **Begin**.
-2. Answer the questions. Your selected answer is highlighted.
+2. If the quiz has a **time limit**, a **Time remaining** bar stays at the top while you work, and turns red in the last minute. Reloading the page or switching browsers doesn't reset it. At **0:00** your answers are submitted automatically.
+3. Answer the questions. Your selected answer is highlighted.
    - **One question at a time:** use **Next**, **Previous** and the numbered list on the side.
    - **All at once:** every question is on one page.
    - **Locked questions:** there's no going back. Use **Next** to move on.
-3. Click **Submit Quiz**. You're asked to confirm, and warned about any question you left blank. **Submitted answers can't be changed.**
+4. Click **Submit Quiz**. You're asked to confirm, and warned about any question you left blank. **Submitted answers can't be changed.**
 
 ![Taking a quiz](images/student-take-quiz.png)
 
 ### Results
 
-After submitting, you see your **last attempt**: the attempt number, when you submitted it, your score, and each question marked with a **green ✓** or **red ✗** and your answer.
+After submitting, you see your **last attempt**: the attempt number, when you submitted it, your score, and each question marked with a **green ✓** or **red ✗** and your answer. If time ran out, a note says your answers were submitted automatically.
 
 ![Results](images/student-results.png)
 
@@ -135,7 +136,8 @@ After submitting, you see your **last attempt**: the attempt number, when you su
 ## Rules at a glance
 
 - **Availability:** "Not available until" before the Available date, "Available" between Available and Until, and "Closed" after Until.
-- **Attempts:** one, unless Multiple Attempts is on; then up to How Many Attempts.
+- **Attempts:** one, unless Multiple Attempts is on; then up to How Many Attempts. An attempt counts once you start it: if you leave and come back after its time ran out, it's recorded with no answers.
+- **Time limit:** the clock starts when you start the quiz and keeps running if you reload or leave. A timed attempt also ends at the quiz's Until date.
 - **Grading:** multiple choice and true/false must match exactly; fill in the blank ignores case and spaces at either end, and a blank answer is wrong. A quiz's points are the sum of its question points.
 - **Each student's answers are separate**, and grading happens on the server.
 
@@ -144,4 +146,5 @@ After submitting, you see your **last attempt**: the attempt number, when you su
 - **The sign-in doesn't stick:** use Chrome or Firefox in a normal window, not Safari or a private window.
 - **A page is slow the first time:** the server is waking up; wait up to a minute.
 - **"Can't reach the server":** check your connection and try again. On a quiz, your answers stay on the page, so you can submit again.
+- **"Time is up for this attempt":** the submit arrived more than 30 seconds after the time limit, so the attempt was recorded with no answers.
 - **Start Quiz is missing:** the panel on Quiz Details says why (not open yet, closed, or all attempts used).
