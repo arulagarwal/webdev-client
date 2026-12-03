@@ -21,6 +21,7 @@ export default function QuizPreview() {
   const [result, setResult] = useState<PreviewResult | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [run, setRun] = useState(0);
+  const [timedOut, setTimedOut] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -53,17 +54,20 @@ export default function QuizPreview() {
       setStarted(response);
       setResult(null);
       setAnswers([]);
+      setTimedOut(false);
       setRun((current) => current + 1);
     } catch (error) {
       setErrorMessage(attemptsClient.apiErrorOf(error).message);
     }
   };
-  const submit = async (given: Answer[]) => {
+  const submit = async (given: Answer[], outOfTime = false) => {
+    if (submitting) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const graded = await attemptsClient.previewQuiz(quizId, { answers: given });
       setAnswers(given);
+      setTimedOut(outOfTime);
       setResult(graded);
     } catch (error) {
       setSubmitError(attemptsClient.apiErrorOf(error).message);
@@ -129,10 +133,20 @@ export default function QuizPreview() {
           errorMessage={submitError}
           submitLabel="Submit Preview"
           confirmFinalSubmit={false}
+          deadline={started.deadline}
         />
       )}
       {started && result && (
         <>
+          {timedOut && (
+            <p
+              id="wd-quiz-preview-time-up"
+              role="status"
+              className="mt-0 mb-4 rounded bg-yellow-100 px-3 py-2 text-yellow-900"
+            >
+              Time&apos;s up. Your answers were graded automatically.
+            </p>
+          )}
           <AttemptReview
             questions={started.questions}
             answers={answers}
