@@ -45,9 +45,16 @@ export default function QuizRunner({
       setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     const first = window.setTimeout(tick, 0);
     const timer = window.setInterval(tick, 1000);
+    const atDeadline = window.setTimeout(tick, Math.max(0, end - Date.now()) + 50);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(timer);
+      window.clearTimeout(atDeadline);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [deadline]);
   useEffect(() => {

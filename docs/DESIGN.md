@@ -267,7 +267,7 @@ The server enforces these rules, and the editor shows each one under its field.
 | all attempts used (1, or How Many Attempts when Multiple Attempts is on) | 403 | `NO_ATTEMPTS_LEFT` |
 | the quiz has no questions | 400 | `NO_QUESTIONS` |
 | an access code is set and the one sent differs | 403 | `WRONG_ACCESS_CODE` |
-| the `attempt` sent isn't the caller's next one (a repeat or late submit) | 409 | none |
+| the `attempt` sent isn't the caller's next one (a repeat, or a tab left open from an older attempt) | 409 | none |
 | the attempt's deadline passed more than 30 seconds before the submit (the attempt is recorded with no answers) | 403 | `TIME_UP` |
 
 ## REST API
@@ -373,7 +373,7 @@ Where the spec is silent or unclear, these are our choices.
     - **One Question at a Time:** Next and Previous buttons plus a numbered question list.
     - **Shuffle Answers:** shuffles multiple-choice choices.
     - **Lock Questions After Answering:** turns off going back.
-    - **Time Limit:** a countdown at the top of the quiz that submits at zero. The server keeps the deadline with the attempt, so a reload, a sign-out or another browser doesn't reset it. A submit more than 30 seconds late is refused with `TIME_UP`, and an attempt left past its deadline counts with no answers (score 0). Preview shows the same countdown, but nothing is stored.
+    - **Time Limit:** a countdown at the top of the quiz that submits at zero. The server keeps the deadline with the attempt, so a reload, a sign-out or another browser doesn't reset it. A submit more than 30 seconds late is refused with `TIME_UP`, and an attempt left past its deadline counts with no answers (score 0). A timed attempt's deadline is capped at the Until date, and a submit up to 30 seconds after the Until date still counts for an attempt that started before it. Preview shows the same countdown, but nothing is stored.
     - **Webcam Required:** stored and shown only.
 11. **Dates:** stored as Dates and edited with `datetime-local`. The client sends them as ISO strings, because the server runs in UTC and would read a bare local time five hours off. They're shown in the viewer's local time.
 12. **Courses per user:**
