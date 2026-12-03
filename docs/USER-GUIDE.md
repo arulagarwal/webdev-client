@@ -82,7 +82,7 @@ A summary of every setting and the dates, with **Preview** and **Edit**.
 
 ### Preview
 
-**Preview** shows the quiz as students see it (the same shuffling, one-at-a-time and lock settings, and the same countdown), without asking for the access code. A banner reminds you that **nothing is saved**.
+**Preview** shows the quiz as students see it (the same shuffling, one-at-a-time and lock settings, and a countdown from the full time limit), without asking for the access code. A banner reminds you that **nothing is saved**.
 
 ![A preview result](images/faculty-preview-result.png)
 
