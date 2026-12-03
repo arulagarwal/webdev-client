@@ -66,8 +66,8 @@ export default function TakeQuiz() {
       ignore = true;
     };
   }, [faculty, quizId, quizUrl, router]);
-  const submit = async (answers: Answer[]) => {
-    if (!started) return;
+  const submit = async (answers: Answer[], timedOut = false) => {
+    if (!started || submitting) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -76,7 +76,7 @@ export default function TakeQuiz() {
         attempt: started.attempt,
         accessCode: accessCode || undefined,
       });
-      router.push(`${quizUrl}/results`);
+      router.push(`${quizUrl}/results${timedOut ? "?timeUp=1" : ""}`);
     } catch (error) {
       const { message, status } = attemptsClient.apiErrorOf(error);
       if (status === 403 || status === 409) {
@@ -161,6 +161,7 @@ export default function TakeQuiz() {
           submitting={submitting}
           onSubmit={submit}
           errorMessage={submitError}
+          deadline={started.deadline}
         />
       )}
     </div>
