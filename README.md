@@ -44,7 +44,7 @@ The Next.js app for Kambaz, the course's learning management system, including t
    ```
    and open [http://localhost:3000](http://localhost:3000).
 
-**Other scripts:** `npm run build` builds for production, `npm start` serves that build, `npm run lint` runs ESLint, and `npx tsc --noEmit` type-checks.
+**Other scripts:** `npm run build` builds for production, `npm start` serves that build, `npm run lint` runs ESLint, and `npx next typegen && npx tsc --noEmit` type-checks (Next.js generates some types first; `npm run dev` and `npm run build` generate them too).
 
 ## Environment
 
@@ -79,6 +79,11 @@ The Next.js app for Kambaz, the course's learning management system, including t
 | `QuizRunner.tsx`, `AnswerInput.tsx` | the quiz-taking screen, shared by Take and Preview |
 | `StudentQuizPanel.tsx`, `QuizScore.tsx` | a student's attempts and score on Quiz Details and the list |
 | `client.ts`, `attemptsClient.ts` | the API calls, on one shared credentials axios instance |
+| `layout.tsx` | sends signed-out visitors to Sign in on every quiz page |
+| `RichTextEditor.tsx`, `SafeHtml.tsx` | the Quill editor, loaded in the browser only, and stored HTML shown after DOMPurify cleans it |
+| `validation.ts` | the Details tab and question checks, the same as the server's |
+| `fields.tsx`, `labels.ts` | shared input styles and field errors, and the display names for the settings and question types |
+| `availability.ts`, `dates.ts` | the Closed / Available / Not available until rule, and date display, sorting and `datetime-local` conversion |
 | `types.ts` | the shared TypeScript shapes, matching the API |
 
 ## Deployment
