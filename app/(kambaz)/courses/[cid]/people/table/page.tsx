@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import * as client from "../../../client";
@@ -9,19 +10,25 @@ import {
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
-export default function People() {
-  const { cid } = useParams<{ cid: string }>();
+
+export default function PeopleTablePage() {
+  const params = useParams<{ cid: string }>();
+  const cid = params.cid ?? "RS101";
   const { currentUser } = useAccountContext();
   const canAddPeople =
     currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
   const [person, setPerson] = useState<User>(emptyUser);
+
   const fetchUsers = async () => {
-    setUsers(await client.findUsersForCourse(cid));
+    const enrolled = await client.findUsersForCourse(cid);
+    setUsers(enrolled);
   };
+
   useEffect(() => {
-    fetchUsers();
+    void fetchUsers();
   }, [cid]);
+
   const addPerson = async () => {
     if (person.firstName.trim() === "" && person.lastName.trim() === "") return;
     const newUser = await accountClient.createUser({
@@ -33,7 +40,12 @@ export default function People() {
     await fetchUsers();
     setPerson(emptyUser);
   };
-  if (!canAddPeople) return <PeopleTable users={users} fetchUsers={fetchUsers} />;
+
+  if (!canAddPeople) {
+    return (
+      <PeopleTable users={users} fetchUsers={() => void fetchUsers()} />
+    );
+  }
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -70,7 +82,7 @@ export default function People() {
           + People
         </button>
       </div>
-      <PeopleTable users={users} fetchUsers={fetchUsers} />
+      <PeopleTable users={users} fetchUsers={() => void fetchUsers()} />
     </div>
   );
 }
