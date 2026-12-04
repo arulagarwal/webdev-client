@@ -1,79 +1,76 @@
 "use client";
-import { useState, useEffect } from "react";
+
+import { useEffect, useState } from "react";
 import { FaPlus } from "react-icons/fa";
 import PeopleTable from "../../courses/[cid]/people/Table";
 import * as client from "../client";
+
+export type User = {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  username: string;
+  role: string;
+  loginId?: string;
+  section?: string;
+  lastActivity?: string;
+  totalActivity?: string;
+  email?: string;
+};
+
 export default function Users() {
-  const [users, setUsers] = useState<any[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [role, setRole] = useState("");
   const [name, setName] = useState("");
+
   const fetchUsers = async () => {
-    const users = await client.findAllUsers();
-    setUsers(users);
+    setUsers((await client.findAllUsers()) as User[]);
   };
-  const filterUsersByRole = async (role: string) => {
-    setRole(role);
-    if (role) {
-      const users = await client.findUsersByRole(role);
-      setUsers(users);
-    } else {
-      fetchUsers();
-    }
+
+  useEffect(() => {
+    void fetchUsers();
+  }, []);
+
+  const filterUsersByRole = async (next: string) => {
+    setRole(next);
+    if (next) setUsers((await client.findUsersByRole(next)) as User[]);
+    else await fetchUsers();
   };
-  const filterUsersByName = async (name: string) => {
-    setName(name);
-    if (name) {
-      const users = await client.findUsersByPartialName(name);
-      setUsers(users);
-    } else {
-      fetchUsers();
-    }
+
+  const filterUsersByName = async (next: string) => {
+    setName(next);
+    if (next) setUsers((await client.findUsersByPartialName(next)) as User[]);
+    else await fetchUsers();
   };
+
   const createUser = async () => {
-    const user = await client.createUser({
+    const user = (await client.createUser({
       firstName: "New",
       lastName: `User ${users.length + 1}`,
       username: `newuser${Date.now()}`,
       password: "password123",
-      email: `email${users.length + 1}@neu.edu`,
       section: "S101",
       role: "STUDENT",
-    });
+    })) as User;
     setUsers([...users, user]);
   };
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+
   return (
-    <div>
-      <button
-        type="button"
-        onClick={createUser}
-        id="wd-add-people"
-        className="float-end rounded bg-red-600 px-3 py-1.5 text-sm text-white"
-      >
+    <div id="wd-account-users">
+      <button onClick={() => void createUser()} type="button" className="wd-add-people float-end rounded bg-red-600 px-3 py-1.5 text-sm text-white">
         <FaPlus className="me-2 inline" />
         Users
       </button>
       <h3>Users</h3>
-      <input
-        className="wd-filter-by-name me-2 mb-2 w-1/4 rounded border border-neutral-300 px-2 py-1"
-        placeholder="Search people"
-        value={name}
-        onChange={(e) => filterUsersByName(e.target.value)}
-      />
-      <select
-        value={role}
-        onChange={(e) => filterUsersByRole(e.target.value)}
-        className="wd-select-role mb-2 w-1/4 rounded border border-neutral-300 px-2 py-1"
-      >
+      <input onChange={(e) => void filterUsersByName(e.target.value)} value={name} placeholder="Search people" className="wd-filter-by-name me-2 mb-2 w-1/4 rounded border border-neutral-300 px-2 py-1" />
+      <select onChange={(e) => void filterUsersByRole(e.target.value)} value={role} className="wd-select-role mb-2 w-1/4 rounded border border-neutral-300 px-2 py-1">
         <option value="">All Roles</option>
         <option value="STUDENT">Students</option>
         <option value="TA">Assistants</option>
         <option value="FACULTY">Faculty</option>
         <option value="ADMIN">Administrators</option>
       </select>
-      <PeopleTable users={users} fetchUsers={fetchUsers} />
+      <PeopleTable users={users} fetchUsers={() => void fetchUsers()} />
     </div>
   );
 }
