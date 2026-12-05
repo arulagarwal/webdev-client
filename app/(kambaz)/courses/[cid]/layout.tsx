@@ -13,6 +13,8 @@ import {
 } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function CoursesLayout({
   children,
 }: Readonly<{
@@ -64,7 +66,9 @@ export default function CoursesLayout({
           title="Toggle course navigation"
         />
         <Breadcrumb course={course} />
-        <span className="ms-2 text-sm font-normal">({course?._id})</span>
+        {course && !UUID.test(course._id) && (
+          <span className="ms-2 text-sm font-normal">({course._id})</span>
+        )}
       </h2>
       <hr className="my-3" />
       <div className="flex gap-4">
