@@ -68,7 +68,7 @@ Errors show under each field, and saving stays off until they're fixed.
 
 ### Saving
 
-- **Save** keeps the quiz unpublished and opens Quiz Details.
+- **Save** saves your changes and opens Quiz Details. It doesn't change whether the quiz is published, so a new quiz stays unpublished.
 - **Save & Publish** publishes it and opens the quiz list.
 - **Cancel** discards everything since the last save and opens the quiz list.
 

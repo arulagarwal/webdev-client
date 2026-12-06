@@ -9,7 +9,7 @@ Kambaz Quizzes adds a quizzes section to every course in Kambaz, the course's le
 - **Code:** [webdev-client](https://github.com/arulagarwal/webdev-client/tree/project) and [webdev-server](https://github.com/arulagarwal/webdev-server/tree/project), both on the `project` branch.
 - **Using it:** [the user guide](USER-GUIDE.md) walks through the faculty and student flows.
 
-This document is our design write-up. It is also the contract both of us build against, so it changes only through a pull request that both of us approve.
+This document is our design write-up. It is also the contract both of us build against, so it changes only when both of us agree.
 
 ## Goals
 
@@ -62,9 +62,10 @@ The browser loads the app from Vercel, then talks to the API on Render directly.
 ## Data model
 
 Every collection follows the course's Chapter 6 pattern:
-- `_id` is a String filled with a uuid
+- `_id` is a String. New documents get a uuid, except enrollments, which use `<user>-<course>`. The seed and demo data keep their short ids, such as `RS101` and `Q101`.
 - each collection is named explicitly
-- `timestamps: true`
+
+Quizzes and attempts also set `timestamps: true`, so they record `createdAt` and `updatedAt`.
 
 ```mermaid
 erDiagram
@@ -193,7 +194,7 @@ Questions live inside their quiz document, because a question always belongs to 
 | Field | Meaning |
 |---|---|
 | `_id`, `quiz`, `course`, `user` | Strings |
-| `attempt` | 1, 2, ...; reserved when `start` saves the attempt in progress, and sent back by the client on submit. A unique index on `{ quiz, user, attempt }` keeps one attempt per number, so a repeat submit gets a 409 instead of an extra attempt |
+| `attempt` | 1, 2, ...; reserved when `start` saves the attempt in progress, and sent back by the client on submit. A submit whose number isn't the attempt still in progress (a repeat, or an old tab) gets a 409 instead of an extra attempt, and a unique index on `{ quiz, user, attempt }` stops two starts at the same moment from saving the same number twice |
 | `status` | `IN_PROGRESS` from `start` until the attempt is finished, then `SUBMITTED`. Attempts without a status (older and demo ones) count as submitted, and only submitted attempts count or show |
 | `startedAt`, `deadline` | when the attempt started, and when its time runs out (null without a time limit) |
 | `submittedAt` | when the attempt was finished |
@@ -272,10 +273,10 @@ The server enforces these rules, and the editor shows each one under its field.
 
 ## REST API
 
-**Everywhere:**
-- Every route answers 401 when signed out.
+**Every quiz and attempt route:**
+- It answers 401 when signed out.
 - It answers 403 when the caller isn't enrolled in the course (an ADMIN passes), or when the caller's role can't do it.
-- An unknown id gives 404.
+- An unknown quiz id gives 404.
 
 | Route | Who may call it | Owner |
 |---|---|---|
@@ -284,7 +285,6 @@ The server enforces these rules, and the editor shows each one under its field.
 | `GET /api/quizzes/:qid` | faculty get the `Quiz`; students get the `QuizSummary` of a published quiz | Arul |
 | `PUT /api/quizzes/:qid` | faculty: sets only the fields sent, and checks `questions` only when sent | Arul |
 | `DELETE /api/quizzes/:qid` | faculty: also deletes the quiz's attempts | Arul |
-| `POST /api/quizzes/:qid/copy` | faculty of both courses (optional, not built yet) | Arul |
 | `POST /api/quizzes/:qid/start` | members; students pass the gates, then resume their attempt in progress or start a new one with its deadline | Gautam |
 | `POST /api/quizzes/:qid/attempts` | students: finish the attempt in progress with the sent `attempt` number, after the gates and the time limit, then grade, store and return | Gautam |
 | `POST /api/quizzes/:qid/preview` | faculty: grade only, store nothing | Gautam |
@@ -323,6 +323,7 @@ Each of us edits only our own files. A change to the other person's file goes in
 | `quizzes/[qid]/take/*`, `quizzes/[qid]/preview/*`, `quizzes/[qid]/results/*` | Gautam |
 | `quizzes/StudentQuizPanel.tsx`, `quizzes/QuizScore.tsx` | Gautam |
 | Dashboard, Modules, Home, Assignments, Profile and People changes for roles | Arul |
+| `courses/[cid]/layout.tsx` (the course header), and the placeholder pages `calendar/`, `inbox/`, `history/` and `courses/[cid]/announcements/` | Arul |
 | `app/page.tsx` (the landing page) and the tab title in `app/layout.tsx` | Gautam |
 | `docs/USER-GUIDE.md`, the client README | Gautam |
 
@@ -362,7 +363,7 @@ Where the spec is silent or unclear, these are our choices.
     - It keeps one draft for both tabs.
     - New Question opens a multiple-choice question at the bottom, in edit mode. It joins the draft only when Update Question passes the same checks as the server.
     - Cancel restores an existing question, and removes one that was never updated.
-    - Save and Save & Publish are disabled while any question is open. Save keeps the quiz unpublished and opens Quiz Details; Save & Publish publishes it and opens the List. Cancel discards the draft and opens the List.
+    - Save and Save & Publish are disabled while any question is open. Save stores the draft without changing whether the quiz is published, so a new quiz stays unpublished, and opens Quiz Details; Save & Publish publishes it and opens the List. Cancel discards the draft and opens the List.
 7. **Grading** happens on the server, and students never receive the answer key before submitting. Fill-in-the-blank answers are compared trimmed and case-insensitive, and a blank answer is wrong.
 8. **Attempts:**
     - An attempt keeps a copy of the questions, the answers, each answer's mark and the score.
@@ -409,13 +410,15 @@ Where the spec is silent or unclear, these are our choices.
 
 ## Branches
 
-- **`project`** in both repos is the project's integration branch and the graded branch. Changes reach it through pull requests that the other teammate approves.
+- **`project`** in both repos is the project's integration branch and the graded branch. Changes reach it through pull requests that the other teammate reviews and approves, apart from the exceptions under Contributions.
 - **`quiz/<area>`** is one short branch per task. It opens a pull request into `project`, the other person reviews it, and then it's merged.
-- **`main`** holds Arul's individual course assignments. Once the last assignment is graded, `project` merges into `main`.
+- **`main`** holds Arul's individual course assignments, each graded from its own frozen branch (`ch6` for the last one). `project` is merged into `main` for the hand-in, with a merge commit that keeps its history, so the repository's front page shows the project too.
 
 ## Contributions
 
-Each pull request names its author, and the other person reviewed it.
+Each pull request names its author, and the other person reviewed and approved it before it merged, with these exceptions:
+- Arul merged three pull requests with the repository's admin bypass before a review: the A6 sync into `project` (client #17 and server #11) and the course header and placeholder pages (client #18).
+- One follow-up commit to the contract (`7a1ac21`, with Gautam's two review points on client #1) went straight to `project` after #1 had merged.
 
 **Arul Agarwal** (faculty side and platform):
 - this document and the shared types in `types.ts`

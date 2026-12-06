@@ -60,7 +60,8 @@ The Next.js app for Kambaz, the course's learning management system, including t
 | `app/labs/` | the course labs |
 | `app/(kambaz)/account/` | Sign in, Sign up (with the Student or Faculty choice), Profile, and the account context |
 | `app/(kambaz)/dashboard/` | the Dashboard: your courses, Browse courses, and the course form for faculty |
-| `app/(kambaz)/courses/[cid]/` | a course: Home, Modules, Assignments, People and Quizzes |
+| `app/(kambaz)/courses/[cid]/` | a course: Home, Modules, Assignments, People and Quizzes, plus a placeholder Announcements page |
+| `app/(kambaz)/calendar/`, `inbox/`, `history/` | placeholder pages for the sidebar's Calendar, Inbox and History links |
 | `app/(kambaz)/courses/[cid]/quizzes/` | Kambaz Quizzes (below) |
 | `app/(kambaz)/store/` | the Zustand stores |
 | `docs/` | the design document and the user guide |
@@ -88,4 +89,4 @@ The Next.js app for Kambaz, the course's learning management system, including t
 
 ## Deployment
 
-Vercel builds every push to the `project` branch. `NEXT_PUBLIC_HTTP_SERVER` is set to the Render API's address for that branch. Changes reach `project` through pull requests that the other teammate reviews; see [docs/DESIGN.md](docs/DESIGN.md) for the branches and who built what.
+Vercel builds every push to the `project` branch. `NEXT_PUBLIC_HTTP_SERVER` is set to the Render API's address for that branch. Changes reach `project` through pull requests that the other teammate reviews; see [docs/DESIGN.md](docs/DESIGN.md) for the branches, the few exceptions and who built what.
