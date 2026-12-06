@@ -416,8 +416,8 @@ Where the spec is silent or unclear, these are our choices.
 
 ## Contributions
 
-Each pull request names its author, and the other person reviewed and approved it before it merged, with these exceptions:
-- Arul merged three pull requests with the repository's admin bypass before a review: the A6 sync into `project` (client #17 and server #11) and the course header and placeholder pages (client #18).
+Each pull request into `project` names its author, and the other person reviewed and approved it before it merged, with these exceptions:
+- Arul merged five pull requests with the repository's admin bypass before a review: the A6 sync (client #17 and server #11), the course header and placeholder pages (client #18), and the final docs corrections (client #19 and server #12).
 - One follow-up commit to the contract (`7a1ac21`, with Gautam's two review points on client #1) went straight to `project` after #1 had merged.
 
 **Arul Agarwal** (faculty side and platform):
