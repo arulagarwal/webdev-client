@@ -8,10 +8,14 @@ import {
   useAssignmentsStore,
   type Assignment,
 } from "../../../../store/assignmentsStore";
+import { useAccountContext } from "../../../../account/AccountContext";
+import { isFaculty } from "../../../../account/roles";
 export default function AssignmentEditor() {
   const { cid, aid } = useParams();
   const courseId = String(cid);
   const router = useRouter();
+  const { currentUser } = useAccountContext();
+  const faculty = isFaculty(currentUser);
   const assignments = useAssignmentsStore((state) => state.assignments);
   const setAssignments = useAssignmentsStore((state) => state.setAssignments);
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
@@ -27,6 +31,11 @@ export default function AssignmentEditor() {
     };
     load();
   }, [isNew, cached, courseId, setAssignments]);
+  useEffect(() => {
+    if (!faculty) {
+      router.replace(`/courses/${courseId}/assignments`);
+    }
+  }, [faculty, courseId, router]);
   const onAddAssignment = async () => {
     const created = await client.createAssignmentForCourse(courseId, assignment);
     addAssignment(created);
@@ -43,6 +52,7 @@ export default function AssignmentEditor() {
     }
     router.push(`/courses/${courseId}/assignments`);
   };
+  if (!faculty) return null;
   return (
     <div id="wd-assignments-editor">
       <label htmlFor="wd-name" className="mb-1 block">

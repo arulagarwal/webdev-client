@@ -9,7 +9,11 @@ export const signin = async (credentials: { username: string; password: string }
   );
   return response.data;
 };
-export const signup = async (user: { username: string; password: string }) => {
+export const signup = async (user: {
+  username: string;
+  password: string;
+  role: string;
+}) => {
   const response = await axiosWithCredentials.post(
     `${USERS_API}/signup`,
     user,
@@ -52,10 +56,10 @@ export const findUserById = async (id: string) => {
   return response.data;
 };
 export const deleteUser = async (userId: string) => {
-  const response = await axios.delete(`${USERS_API}/${userId}`);
+  const response = await axiosWithCredentials.delete(`${USERS_API}/${userId}`);
   return response.data;
 };
 export const createUser = async (user: any) => {
-  const response = await axios.post(`${USERS_API}`, user);
+  const response = await axiosWithCredentials.post(`${USERS_API}`, user);
   return response.data;
 };

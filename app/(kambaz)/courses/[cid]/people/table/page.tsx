@@ -10,13 +10,13 @@ import {
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
+import { isFaculty } from "../../../../account/roles";
 
 export default function PeopleTablePage() {
   const params = useParams<{ cid: string }>();
   const cid = params.cid ?? "RS101";
   const { currentUser } = useAccountContext();
-  const canAddPeople =
-    currentUser?.role === "FACULTY" || currentUser?.role === "ADMIN";
+  const canAddPeople = isFaculty(currentUser);
   const [users, setUsers] = useState<any[]>([]);
   const [person, setPerson] = useState<User>(emptyUser);
 

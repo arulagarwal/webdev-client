@@ -6,6 +6,7 @@ import { FaPencil } from "react-icons/fa6";
 import { IoCloseSharp } from "react-icons/io5";
 import * as client from "../../../account/client";
 import type { User } from "../../../account/users/page";
+import { useAccountContext } from "../../../account/AccountContext";
 
 export default function PeopleDetails({
   uid,
@@ -14,7 +15,10 @@ export default function PeopleDetails({
   uid: string | null;
   onClose: () => void;
 }) {
+  const { currentUser } = useAccountContext();
+  const admin = currentUser?.role === "ADMIN";
   const [user, setUser] = useState<Partial<User>>({});
+  const locked = user.role === "ADMIN" && !admin;
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
 
@@ -52,14 +56,14 @@ export default function PeopleDetails({
       </div>
       <hr />
       <div className="text-lg text-red-700">
-        {!editing && (
+        {!editing && !locked && (
           <FaPencil onClick={() => setEditing(true)} className="wd-edit float-end mt-2 cursor-pointer text-base" />
         )}
         {editing && (
           <FaCheck onClick={() => void saveUser()} className="wd-save float-end me-2 mt-2 cursor-pointer text-base" />
         )}
         {!editing && (
-          <div onClick={() => setEditing(true)} className="wd-name">
+          <div onClick={() => { if (!locked) setEditing(true); }} className="wd-name">
             {user.firstName} {user.lastName}
           </div>
         )}
@@ -87,7 +91,7 @@ export default function PeopleDetails({
             <option value="STUDENT">Students</option>
             <option value="TA">Assistants</option>
             <option value="FACULTY">Faculty</option>
-            <option value="ADMIN">Administrators</option>
+            {admin && <option value="ADMIN">Administrators</option>}
             <option value="USER">Users</option>
           </select>
         </>
@@ -111,9 +115,11 @@ export default function PeopleDetails({
       <br />
       <b>Total Activity:</b> <span className="wd-total-activity">{user.totalActivity}</span>
       <hr />
-      <button onClick={() => void removeUser()} type="button" className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white">
-        Delete
-      </button>
+      {!locked && (
+        <button onClick={() => void removeUser()} type="button" className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white">
+          Delete
+        </button>
+      )}
       <button onClick={onClose} type="button" className="wd-cancel float-end me-2 rounded bg-neutral-200 px-3 py-1 text-sm">
         Cancel
       </button>

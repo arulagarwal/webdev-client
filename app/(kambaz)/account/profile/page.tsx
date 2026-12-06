@@ -9,6 +9,7 @@ export default function Profile() {
   const [profile, setProfile] = useState<User | null>(null);
   const { currentUser, setCurrentUser } = useAccountContext();
   const router = useRouter();
+  const admin = currentUser?.role === "ADMIN";
 
   useEffect(() => {
     if (!currentUser) {
@@ -73,15 +74,23 @@ export default function Profile() {
       />
       <select
         id="wd-role"
-        className="mb-2 w-full rounded border border-neutral-300 px-3 py-2"
+        className="mb-2 w-full rounded border border-neutral-300 px-3 py-2 disabled:bg-neutral-100 disabled:text-neutral-600"
         value={profile.role}
+        disabled={!admin}
+        aria-describedby={admin ? undefined : "wd-role-note"}
         onChange={(e) => setProfile({ ...profile, role: e.target.value })}
       >
         <option value="USER">User</option>
         <option value="ADMIN">Admin</option>
         <option value="FACULTY">Faculty</option>
+        <option value="TA">TA</option>
         <option value="STUDENT">Student</option>
       </select>
+      {!admin && (
+        <p id="wd-role-note" className="mt-0 mb-2 text-sm text-neutral-600">
+          Only an administrator can change roles.
+        </p>
+      )}
       <button
         type="button"
         onClick={updateProfile}
